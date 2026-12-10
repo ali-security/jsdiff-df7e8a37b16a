@@ -1,0 +1,28 @@
+name: seal-build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '16'
+          cache: yarn
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --ignore-engines
+      - name: Build lib/ and dist/ (upstream release task minus tests)
+        run: yarn grunt clean babel exec:rollup uglify copy:dist
+      - name: Pack
+        run: |
+          rm -rf .github
+          yarn pack --filename diff-5.1.0.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diff-5.1.0
+          path: diff-5.1.0.tgz
+          if-no-files-found: error
